@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantt Project – LiftStep</title>
+<style>
+:root{--b:#0B66D8;--b2:#0A4FB0;--bg:#f3f6fb;--g:#e9eef7;--cell:30px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial;background:var(--bg)}
+.wrap{max-width:1500px;margin:16px auto;padding:0 12px}
+.sheet{background:#fff;border:1px solid #dbe3f2;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.1);overflow:hidden}
+.top{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #e6eefc;background:linear-gradient(90deg,rgba(11,102,216,.15),transparent)}
+h1{font-size:15px;margin:0;font-weight:900}
+.p{font-size:12px;color:#475569}
+.actions{margin-left:auto;display:flex;gap:8px}
+button{border:1px solid #d7dfef;border-radius:10px;padding:8px 10px;font-weight:800;background:#fff}
+.grid{display:grid;grid-template-columns:640px 1fr;min-height:700px}
+.left{border-right:1px solid #e6eefc;overflow:auto}
+.right{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--b);color:#fff;padding:9px;border-bottom:1px solid #0a56b9}
+td{border-bottom:1px solid #eef2fa;padding:8px}
+.sum td{background:rgba(11,102,216,.08);font-weight:900}
+.center{text-align:center}
+input{width:100%;border:0;outline:0;font:inherit}
+.head{position:sticky;top:0;background:#fff;border-bottom:1px solid #e6eefc}
+.days{display:flex}
+.day{width:var(--cell);text-align:center;font-size:11px;border-right:1px solid #eef2fa;padding:6px 0}
+.row{position:relative;height:34px;border-bottom:1px solid #eef2fa;background:linear-gradient(to right,transparent 0,transparent calc(var(--cell)-1px),var(--g) var(--cell)) left/var(--cell) 100% repeat-x}
+.bar{position:absolute;top:8px;height:18px;border-radius:3px;background:linear-gradient(#A6D6FF,#63B4FF)}
+.bar.sum{height:6px;top:14px;border-radius:999px;background:var(--b2)}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="sheet">
+<div class="top"><div>
+<h1 id="title"></h1><div class="p">Calendario: Vie / Sáb / Dom • Feriados bloqueados</div></div>
+<div class="actions"><button onclick="window.print()">PDF</button><button onclick="save()">Guardar</button><button onclick="resetAll()">Restaurar</button></div>
+</div>
+<div class="grid">
+<div class="left">
+<table><thead><tr>
+<th class="center">ID</th><th>Nombre</th><th class="center">Duración</th><th class="center">Comienzo</th><th class="center">Fin</th>
+</tr></thead><tbody id="tb"></tbody></table>
+</div>
+<div class="right">
+<div class="head"><div class="days" id="days"></div></div>
+<div id="bars"></div>
+</div>
+</div></div></div>
+<script>
+const DATA = {"project": "Banco de Chile – Ahumada 251 | Cambio de cables de tracción", "company": "LiftStep", "calendar": {"workdays": ["VIERNES", "SÁBADO", "DOMINGO"], "holidays": ["2025-12-25", "2026-01-01"]}, "timeline": ["2025-12-19", "2025-12-20", "2025-12-21", "2025-12-26", "2025-12-27", "2025-12-28", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-09", "2026-01-10", "2026-01-11", "2026-01-16", "2026-01-17"], "sections": [{"name": "Ascensor 1", "tasks": [{"name": "Colgar y estrobar la cabina", "duration": 1, "start": "2025-12-19", "finish": "2025-12-19"}, {"name": "Fijar contrapeso", "duration": 1, "start": "2025-12-19", "finish": "2025-12-19"}, {"name": "Desmontaje de los cables de tracción actuales", "duration": 2, "start": "2025-12-19", "finish": "2025-12-20"}, {"name": "Desmontaje de los conos de los cables actuales (metalados)", "duration": 2, "start": "2025-12-20", "finish": "2025-12-21"}, {"name": "Instalación de nuevos cables de tracción", "duration": 2, "start": "2025-12-21", "finish": "2025-12-26"}, {"name": "Instalación de prensas para fijación de cables en conos", "duration": 2, "start": "2025-12-26", "finish": "2025-12-27"}, {"name": "Montaje de los nuevos cables de tracción", "duration": 2, "start": "2025-12-27", "finish": "2025-12-28"}, {"name": "Tensado de los cables de tracción", "duration": 1, "start": "2025-12-28", "finish": "2025-12-28"}, {"name": "Destrabado del contrapeso", "duration": 2, "start": "2025-12-28", "finish": "2026-01-02"}, {"name": "Descolgar y desligar la cabina", "duration": 1, "start": "2026-01-02", "finish": "2026-01-02"}, {"name": "Pruebas finales de funcionamiento", "duration": 1, "start": "2026-01-02", "finish": "2026-01-02"}]}, {"name": "Ascensor 2", "tasks": [{"name": "Colgar y estrobar la cabina", "duration": 1, "start": "2026-01-03", "finish": "2026-01-03"}, {"name": "Fijar contrapeso", "duration": 1, "start": "2026-01-03", "finish": "2026-01-03"}, {"name": "Desmontaje de los cables de tracción actuales", "duration": 2, "start": "2026-01-03", "finish": "2026-01-04"}, {"name": "Desmontaje de los conos de los cables actuales (metalados)", "duration": 2, "start": "2026-01-04", "finish": "2026-01-09"}, {"name": "Instalación de nuevos cables de tracción", "duration": 2, "start": "2026-01-09", "finish": "2026-01-10"}, {"name": "Instalación de prensas para fijación de cables en conos", "duration": 2, "start": "2026-01-10", "finish": "2026-01-11"}, {"name": "Montaje de los nuevos cables de tracción", "duration": 2, "start": "2026-01-11", "finish": "2026-01-16"}, {"name": "Tensado de los cables de tracción", "duration": 1, "start": "2026-01-16", "finish": "2026-01-16"}, {"name": "Destrabado del contrapeso", "duration": 2, "start": "2026-01-16", "finish": "2026-01-17"}, {"name": "Descolgar y desligar la cabina", "duration": 1, "start": "2026-01-17", "finish": "2026-01-17"}, {"name": "Pruebas finales de funcionamiento", "duration": 1, "start": "2026-01-17", "finish": "2026-01-17"}]}]};
+const KEY = "gantt_project_like_v2";
+const WD = new Set([5,6,0]);
+function p(s){const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])}
+function i(d){return d.toISOString().slice(0,10)}
+function isH(d){return DATA.calendar.holidays.includes(i(d))}
+function isW(d){return WD.has(d.getDay()) && !isH(d)}
+function nextW(s){let d=p(s);while(!isW(d))d.setDate(d.getDate()+1);return i(d)}
+function addW(s,n){let d=p(s),c=0;while(true){if(isW(d)){c++;if(c>=n)return i(d)}d.setDate(d.getDate()+1)}}
+let state = JSON.parse(localStorage.getItem(KEY) || JSON.stringify(DATA));
+document.getElementById('title').textContent = state.project + " – " + state.company;
+function render(){
+ const days=document.getElementById('days');days.innerHTML='';
+ state.timeline.forEach(d=>days.innerHTML += '<div class="day">'+d.slice(8,10)+'</div>');
+ const tb=document.getElementById('tb');tb.innerHTML='';
+ const bars=document.getElementById('bars');bars.innerHTML='';
+ let id=1;
+ function bar(start,finish,isSum){
+  const s=state.timeline.indexOf(start), f=state.timeline.indexOf(finish);
+  const r=document.createElement('div');r.className='row';r.style.width=(state.timeline.length*30)+'px';
+  if(s>=0 && f>=0){
+    const b=document.createElement('div');b.className='bar'+(isSum?' sum':'');
+    b.style.left=(s*30+3)+'px'; b.style.width=((f-s+1)*30-6)+'px';
+    r.appendChild(b);
+  }
+  return r;
+ }
+ state.sections.forEach(sec=>{
+  const tr=document.createElement('tr');tr.className='sum';
+  tr.innerHTML='<td class="center">'+(id++)+'</td><td>'+sec.name+'</td><td></td><td></td><td></td>';
+  tb.appendChild(tr);
+  let min=null,max=null;
+  sec.tasks.forEach(t=>{
+    t.start=nextW(t.start); t.finish=addW(t.start,Number(t.duration));
+    const ds=p(t.start), df=p(t.finish);
+    min=min?new Date(Math.min(min,ds)):ds;
+    max=max?new Date(Math.max(max,df)):df;
+  });
+  bars.appendChild(bar(i(min),i(max),true));
+  sec.tasks.forEach(t=>{
+    const tr2=document.createElement('tr');
+    tr2.innerHTML =
+      '<td class="center">'+(id++)+'</td>'+
+      '<td style="padding-left:22px">'+t.name+'</td>'+
+      '<td class="center"><input type="number" value="'+t.duration+'" onchange="t.duration=this.value;render()"></td>'+
+      '<td class="center"><input type="date" value="'+t.start+'" onchange="t.start=this.value;render()"></td>'+
+      '<td class="center">'+t.finish+'</td>';
+    tb.appendChild(tr2);
+    bars.appendChild(bar(t.start,t.finish,false));
+  });
+ });
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));alert('Guardado')}
+function resetAll(){localStorage.removeItem(KEY);state=JSON.parse(JSON.stringify(DATA));render()}
+render();
+</script>
+</body>
+</html>
